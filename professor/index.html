@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Entrada do professor</title><link rel="stylesheet" href="../assets/site.css"></head><body>
+<nav class="barra"><a class="marca" href="../index.html" style="display:block">A Janela Quântica</a></nav>
+<main><div class="faixa agua"><div class="dentro texto"><h1>Entrada do professor</h1>
+<div id="porta"><p>Aqui ficam os manuais, os gabaritos comentados, as fichas para imprimir e as rubricas de correção. A senha é enviada às escolas que adotam o livro.</p>
+<form id="entrar"><p><label for="senha" class="miudo">Senha</label><br><input type="password" id="senha" autocomplete="off" autocapitalize="none" spellcheck="false"></p><button class="cheio" id="abrir">Abrir</button><p id="aviso" role="status" class="miudo" style="margin-top:14px;min-height:3em"></p></form></div>
+<p id="bemvindo" hidden style="margin:0">Material dos capítulos 1 a 3. Pedimos que não compartilhe com os alunos os manuais e as folhas de correção.</p></div></div>
+<div class="faixa"><div class="dentro texto" id="conteudo"></div></div></main>
+<script src="material.js"></script>
+<script>
+// O conteúdo de material.js está cifrado (AES-GCM; chave derivada da senha com PBKDF2). A senha não sai do navegador.
+{
+  const by = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), $ = (i) => document.getElementById(i);
+  $('entrar').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); $('abrir').disabled = true; $('aviso').textContent = 'Abrindo…';
+    try {
+      const c = window.MATERIAL, senha = $('senha').value.trim().toLowerCase().replace(/[\s-]+/g, '-');
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+      const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: by(c.sal), iterations: c.voltas }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: by(c.iv) }, k, by(c.dados))));
+      $('conteudo').innerHTML = d.html;
+      document.querySelectorAll('[data-arq]').forEach((a) => { a.href = URL.createObjectURL(new Blob([by(d.arquivos[a.dataset.arq])], { type: 'application/pdf' })); a.download = a.dataset.arq; });
+      $('porta').hidden = true; $('bemvindo').hidden = false;
+    } catch (e) {
+      $('aviso').textContent = e.name === 'OperationError' ? 'A senha não confere. Verifique se digitou todas as palavras.' : 'Este navegador não conseguiu abrir o material. Atualize-o ou tente em outro aparelho.';
+    }
+    $('abrir').disabled = false;
+  });
+}
+</script></body></html>
