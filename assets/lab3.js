@@ -4,25 +4,51 @@ const num = (x, c = 1) => x.toFixed(c).replace('.', ',');
 const milhar = (x) => Math.round(x).toLocaleString('pt-BR');
 const escolhe = (atr, valor) => document.querySelectorAll(`[data-${atr}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[atr] === String(valor)));
 
-{ // 1. Dupla fenda: duas ondas gaussianas que se somam (com interferência) ou não (com registro da fenda)
-  const c = el('tela'), g = c.getContext('2d'), A = 100, S = 64, K = .2, COL = 80;
-  let total = 0, espia = false, contagem = Array(COL).fill(0);
-  const chance = (x) => { const a = Math.exp(-((x - A) ** 2) / (2 * S * S)), b = Math.exp(-((x + A) ** 2) / (2 * S * S)); return a + b + (espia ? 0 : 2 * Math.sqrt(a * b) * Math.cos(K * x)); };
-  const sorteia = () => { for (;;) { const x = Math.random() * 640 - 320; if (Math.random() * 4 < chance(x)) return x; } };
-  const barras = () => { g.fillStyle = '#e3eff1'; g.fillRect(0, 210, 640, 90); const m = Math.max(...contagem, 6); g.fillStyle = '#1f7a8c'; contagem.forEach((n, i) => g.fillRect(i * 8 + 1, 300 - n / m * 82, 6, n / m * 82)); };
-  const limpa = () => { total = 0; contagem.fill(0); g.fillStyle = '#0b1120'; g.fillRect(0, 0, 640, 210); barras(); el('fendas-v').textContent = 'A tela está vazia. Onde vai cair o primeiro elétron?'; };
+{ // 1. Dupla fenda: duas ondas gaussianas. O termo de interferência é multiplicado por V = raiz(1 - D²), em que D é quanto o detector distingue os caminhos.
+  const c = el('tela'), g = c.getContext('2d'), A = 125, S = 95, K = Math.PI / 16, COL = 80, MARCA = [12, 20], H = 214, BASE = 320;
+  let total = 0, marca = 0, fenda = 'as duas', aposta = null, ultimo = null, contagem = Array(COL).fill(0);
+  const onda = (x, m) => Math.exp(-((x - m) ** 2) / (4 * S * S));
+  const D = () => +el('detector').value / 100;
+  const chance = (x) => { const e = onda(x, -A), d = onda(x, A); return fenda === 'só a esquerda' ? e * e : fenda === 'só a direita' ? d * d : fenda !== 'as duas' ? (e * e + d * d) / 2 : (e * e + d * d + 2 * Math.sqrt(1 - D() ** 2) * e * d * Math.cos(K * x)) / 2; };
+  const sorteia = () => { for (;;) { const x = Math.random() * 640 - 320; if (Math.random() < chance(x)) return x; } };
+  const barras = () => {
+    g.fillStyle = '#e3eff1'; g.fillRect(0, H, 640, BASE - H);
+    g.fillStyle = '#f3d9a4'; g.fillRect(320 + MARCA[0], H, MARCA[1] - MARCA[0], BASE - H);
+    const m = Math.max(...contagem, 6); g.fillStyle = '#1f7a8c'; contagem.forEach((n, i) => g.fillRect(i * 8 + 1, BASE - n / m * 84, 6, n / m * 84));
+    g.strokeStyle = '#8b95a8'; g.lineWidth = 1.5; g.strokeRect(320 + MARCA[0], 1, MARCA[1] - MARCA[0], H - 2);
+    if (aposta !== null) { g.fillStyle = '#c8553d'; g.beginPath(); g.moveTo(320 + aposta, H + 1); g.lineTo(312 + aposta, H + 15); g.lineTo(328 + aposta, H + 15); g.fill(); }
+  };
+  const limpa = () => { total = marca = 0; ultimo = null; contagem.fill(0); g.fillStyle = '#0b1120'; g.fillRect(0, 0, 640, H); barras(); };
+  const pc = () => num(100 * marca / total, 1);
+  const zero = () => { limpa(); el('fendas-v').textContent = fenda !== 'as duas' ? `Aberta: ${fenda}. Quantos elétrons vão chegar à marca de lápis?` : D() ? 'O detector está ligado. Que desenho você espera? Dispare 1.000.' : 'A tela está vazia. Onde vai cair o primeiro elétron?'; };
   const fala = (n) => {
-    el('fendas-v').textContent = `${milhar(total)} ${total === 1 ? 'elétron' : 'elétrons'} na tela. ` + (total < 60 ? (n === 1 ? 'Um ponto só. Você acertou onde ele cairia?' : 'Ainda não dá para ver desenho nenhum.') : total < 600 ? 'Algo começa a aparecer. Dispare mais.'
-      : espia ? 'Com o registro ligado, as faixas sumiram. Sobraram dois montes, um atrás de cada fenda.' : 'As faixas apareceram, e há lugares onde quase nenhum elétron cai. Cada um chegou sozinho. Ligue o detector das fendas e repita.');
+    let t = `${milhar(total)} ${total === 1 ? 'elétron' : 'elétrons'} na tela, ${milhar(marca)} na marca de lápis${total >= 100 ? ` (${pc()}%)` : ''}. `;
+    if (n === 1 && aposta !== null) { const d = Math.abs(ultimo - aposta); t += d < 16 ? 'Caiu onde você apostou! Consegue de novo?' : d < 64 ? 'Caiu perto da sua aposta.' : 'Caiu longe da sua aposta.'; }
+    else if (total < 60) t += n === 1 ? 'Um ponto só.' : 'Ainda não dá para ver desenho nenhum.';
+    else if (total < 600) t += 'Algo começa a aparecer. Dispare mais.';
+    else if (fenda === 'as duas') t += D() === 0 ? 'As faixas apareceram, e à marca de lápis quase nenhum chega. Cada um chegou sozinho.' : D() === 1 ? 'Com o caminho registrado, as faixas sumiram, e os elétrons voltaram a chegar à marca.' : 'As faixas continuam ali, com menos contraste. O detector sabe alguma coisa, e não tudo.';
+    else t += fenda.startsWith('só') ? 'Com uma fenda só, não há faixas. Compare com a outra e com as duas.' : 'Cada elétron teve uma fenda só, e ninguém anotou qual. Mesmo assim, não há faixas.';
+    el('fendas-v').textContent = t;
   };
   document.querySelectorAll('[data-tiros]').forEach((b) => b.addEventListener('click', () => {
     const n = +b.dataset.tiros; g.fillStyle = '#ffe08a';
-    for (let i = 0; i < n; i++) { const x = sorteia(); total++; contagem[Math.min(COL - 1, Math.floor((x + 320) / 8))]++; const r = n === 1 ? 2.6 : 1.5; g.beginPath(); g.arc(x + 320, 6 + Math.random() * 198, r, 0, 7); g.fill(); }
+    for (let i = 0; i < n; i++) { const x = sorteia(); ultimo = x; total++; if (x >= MARCA[0] && x < MARCA[1]) marca++; contagem[Math.min(COL - 1, Math.floor((x + 320) / 8))]++; const r = n < 100 ? 2.6 : 1.3; g.beginPath(); g.arc(x + 320, 5 + Math.random() * (H - 10), r, 0, 7); g.fill(); }
     barras(); fala(n);
   }));
-  el('limpar').addEventListener('click', limpa);
-  el('espiar').addEventListener('click', () => { espia = !espia; el('espiar').setAttribute('aria-pressed', espia); el('espiar').textContent = espia ? 'Desligar o detector das fendas' : 'Espiar por qual fenda ele passa'; limpa(); if (espia) el('fendas-v').textContent = 'Agora um detector registra a fenda por onde cada elétron passa. O que muda no desenho? Dispare 1.000.'; });
-  limpa();
+  const aposto = (x) => { aposta = Math.max(-312, Math.min(312, x)); barras(); el('fendas-v').textContent = 'Aposta feita. Dispare um elétron.'; };
+  c.addEventListener('click', (e) => { const r = c.getBoundingClientRect(); aposto((e.clientX - r.left) / r.width * 640 - 320); });
+  c.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); aposto((aposta ?? 0) + (e.key === 'ArrowLeft' ? -16 : 16)); });
+  const rotulo = () => { el('detector-v').textContent = D() === 0 ? 'desligado' : D() === 1 ? 'distingue sempre' : `distingue em parte (${el('detector').value}%)`; };
+  document.querySelectorAll('[data-fenda]').forEach((b) => b.addEventListener('click', () => { fenda = b.dataset.fenda; escolhe('fenda', fenda); el('caminho').hidden = fenda !== 'as duas'; zero(); }));
+  el('detector').addEventListener('input', () => { rotulo(); zero(); });
+  el('limpar').addEventListener('click', zero);
+  el('anotar').addEventListener('click', () => {
+    if (!total) { el('fendas-v').textContent = 'Ainda não há o que anotar. Dispare alguns elétrons.'; return; }
+    el('caderno').hidden = false; const l = el('ensaios').insertRow();
+    [fenda, fenda === 'as duas' ? el('detector-v').textContent : 'sem detector', milhar(total), `${milhar(marca)} (${pc()}%)`].forEach((t) => { l.insertCell().textContent = t; });
+    if (el('ensaios').rows.length > 8) el('ensaios').deleteRow(0);
+  });
+  escolhe('fenda', fenda); rotulo(); zero();
 }
 
 { // 2. Tunelamento por uma barreira retangular (E = 1 eV); solução exata da equação de Schrödinger

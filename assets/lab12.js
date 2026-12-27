@@ -110,16 +110,16 @@ const numero = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 
   // [x, y, brilho, cor, nome, capítulo, pergunta]. As três do meio são as Três Marias.
   const E = [
     [388, 292, 10, '#ff9a6b', 'Betelgeuse', 1, 'O chão parece parado. O que mais parece e não é?'],
-    [252, 128, 10, '#bcd6ff', 'Rigel', 2, 'Quem ficou fora da última fotografia de que você participou?'],
+    [252, 128, 10, '#bcd6ff', 'Rigel', 2, 'Que ideia você demorou a abandonar?'],
     [306, 220, 6, '#dfe9ff', 'Mintaka', 3, 'O que você faria diferente se aceitasse que o acaso existe?'],
     [320, 212, 6, '#dfe9ff', 'Alnilam', 4, 'A Lua está lá quando ninguém olha?'],
     [334, 204, 6, '#dfe9ff', 'Alnitak', 5, 'Você sabe abrir alguma das máquinas que usa?'],
     [274, 298, 6, '#cfe0ff', 'Bellatrix', 6, 'Que pergunta inútil você gostaria de fazer?'],
-    [380, 140, 5, '#cfe0ff', 'Saiph', 7, 'Quem está esperando na fila?'],
+    [380, 140, 5, '#cfe0ff', 'Saiph', 7, 'Quem deveria cuidar da hora do mundo?'],
     [338, 330, 4, '#e6e6ff', 'Meissa', 8, 'O que faria você mudar de ideia?'],
-    [330, 172, 4, '#ffd9e6', 'Hatysa', 9, 'O que vale a pena aprender a fazer, e não só comprar?'],
-    [214, 262, 3, '#fff2d6', 'uma do arco', 10, 'Que segredo merece um cadeado?'],
-    [204, 232, 3, '#fff2d6', 'outra do arco', 11, 'O que você não entregaria a uma máquina?'],
+    [330, 172, 4, '#ffd9e6', 'Hatysa', 9, 'Que pergunta você faria a um computador que calcula como a natureza?'],
+    [214, 262, 3, '#fff2d6', 'uma do arco', 10, 'Que segredo seu ainda vai importar daqui a cinquenta anos?'],
+    [204, 232, 3, '#fff2d6', 'outra do arco', 11, 'Quem ensinou a você o que você sabe?'],
     [436, 342, 3, '#fff2d6', 'a da ponta da clava', 12, 'A quem você vai contar?'],
   ];
   const c = el('ceu-c').getContext('2d'), normal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());

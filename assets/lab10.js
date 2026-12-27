@@ -7,7 +7,7 @@ const texto = (x, y, t, o = '') => `<text x="${x}" y="${y}" font-size="16" fill=
 const MEIO = 'text-anchor="middle"', sorteia = (n) => Math.floor(Math.random() * n), milhar = (n) => n.toLocaleString('pt-BR');
 
 { // 1. Cifra de César. FREQ: porcentagem de cada letra nos capítulos 1 a 9 do livro
-  const FREQ = [13.71, .97, 4.03, 4.9, 12.83, 1.14, 1.15, 1.01, 6.36, .23, .06, 2.94, 5.3, 5.25, 10.57, 2.83, 1.26, 6.56, 7.49, 4.59, 4.75, 1.29, .04, .29, .04, .42];
+  const FREQ = [13.99, .89, 4.05, 4.94, 13.0, 1.08, 1.1, .97, 6.14, .2, .05, 2.85, 5.25, 5.28, 10.13, 2.74, 1.35, 6.64, 7.83, 4.56, 4.78, 1.35, .03, .31, .03, .45];
   // Para acrescentar uma mensagem, inclua uma linha. Quanto mais longa, mais fácil de quebrar.
   const FRASES = [
     'Um segredo guardado por esperteza dura até aparecer alguém igualmente esperto e com mais tempo para procurar',
