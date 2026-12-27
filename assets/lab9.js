@@ -63,7 +63,7 @@ const MEIO = 'text-anchor="middle"';
 }
 
 { // 3. Método de Grover: inverte o marcado e reflete em torno da média
-  let N = 16, w, v, k, achado;
+  let N = 4, w, v, k, achado;
   const desenha = () => {
     const X = 20, L = 600, Y = 180, E = 150, b = L / N; let s = '';
     v.forEach((x, i) => { const h = Math.abs(x) * E; s += `<rect x="${X + i * b + b * .1}" y="${x >= 0 ? Y - h : Y}" width="${b * .8}" height="${Math.max(h, .8)}" fill="${achado !== null && i === w ? CORAL : MAR}"/>`; });
@@ -75,12 +75,12 @@ const MEIO = 'text-anchor="middle"';
   el('passo').addEventListener('click', () => {
     if (achado !== null) { el('lista-v').textContent = 'A medida acabou com a superposição. Peça outra lista.'; return; }
     const antes = v[w] * v[w]; v[w] *= -1; const m = v.reduce((x, y) => x + y) / N; v = v.map((x) => 2 * m - x); k++; desenha();
-    el('lista-v').textContent = `${k} ${k > 1 ? 'passos' : 'passo'}. ` + (v[w] * v[w] < antes ? 'A onda mais alta diminuiu! Você passou do ponto.' : 'Uma das ondas está crescendo. Medir ou continuar?');
+    el('lista-v').textContent = `${k} ${k > 1 ? 'passos' : 'passo'}. ` + (v[w] * v[w] < antes ? 'A onda mais alta diminuiu! Você passou do ponto.' : v[w] * v[w] > .999 ? 'Só sobrou uma onda. É hora de medir.' : 'Uma das ondas está crescendo. Medir ou continuar?');
   });
   el('medir-lista').addEventListener('click', () => {
     if (achado !== null) { el('lista-v').textContent = 'Esta lista já foi medida. Peça outra.'; return; }
     const chance = v[w] * v[w]; let u = Math.random(), i = 0; while (i < N - 1 && u >= v[i] * v[i]) { u -= v[i] * v[i]; i++; } achado = i; desenha();
-    el('lista-v').textContent = `${i === w ? 'Achou!' : 'Não era esse. O certo está em laranja.'} A chance de acertar era de ${virgula(chance * 100, 0)}%, com ${k} ${k === 1 ? 'passo' : 'passos'}. Procurando um a um, seriam ${N / 2} consultas, em média.`;
+    el('lista-v').textContent = `${i === w ? 'Achou!' : 'Não era esse. O certo está em laranja.'} A chance de acertar era de ${virgula(chance * 100, 0)}%, com ${k} ${k === 1 ? 'passo' : 'passos'}. Procurando um a um, seriam cerca de ${N / 2} consultas, em média.`;
   });
   nova();
 }
