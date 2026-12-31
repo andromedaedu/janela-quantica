@@ -7,34 +7,73 @@ const texto = (x, y, t, o = '') => `<text x="${x}" y="${y}" font-size="16" fill=
 const MEIO = 'text-anchor="middle"', sorteia = (n) => Math.floor(Math.random() * n);
 const numero = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 ? 1 : 0 });
 
-{ // 1. Mil pessoas, um exame (teorema de Bayes por contagem)
-  let aposta = null, dois = false;
-  const desenha = () => {
-    const d = +el('exa-d').value, a = +el('exa-a').value, f = +el('exa-f').value;
-    el('exa-d-v').textContent = numero(d); el('exa-a-v').textContent = numero(a); el('exa-f-v').textContent = numero(f);
-    const vezes = dois ? 2 : 1, certos = d * (a / 100) ** vezes, falsos = (1000 - d) * (f / 100) ** vezes;
-    const v = Math.round(certos), fa = Math.round(falsos), chance = certos + falsos > 0 ? 100 * certos / (certos + falsos) : 0;
-    let g = '';
-    for (let k = 0; k < 1000; k++) {
-      const cor = k < v ? CORAL : k < d ? NOITE : k < d + fa ? AMBAR : CLARO;
-      g += `<circle cx="${10 + Math.floor(k / 20) * 12.65}" cy="${10 + (k % 20) * 14}" r="4.7" fill="${cor}"/>`;
-    }
-    const leg = (x, y, cor, t) => `<circle cx="${x}" cy="${y - 5}" r="7" fill="${cor}"/>` + texto(x + 14, y, t);
-    g += leg(14, 330, CORAL, `${v} ${v === 1 ? 'doente' : 'doentes'} com alarme`) + leg(330, 330, AMBAR, `${fa} ${fa === 1 ? 'saudável' : 'saudáveis'} com alarme`);
-    g += leg(14, 364, NOITE, `${d - v} ${d - v === 1 ? 'doente' : 'doentes'} sem alarme`) + leg(330, 364, CLARO, `${1000 - d - fa} saudáveis sem alarme`);
-    el('exa-g').innerHTML = g;
-    if (!aposta) { el('exa-v').textContent = 'Faça a sua aposta para ver a conta.'; return; }
-    const dif = Math.abs(chance - aposta);
-    el('exa-v').textContent = v + fa === 0 ? 'Ninguém recebeu alarme. Este exame não ajuda ninguém.'
-      : `${v + fa} ${v + fa === 1 ? 'pessoa recebeu' : 'pessoas receberam'} ${dois ? 'dois resultados positivos' : 'o alarme'}, e ${v} ${v === 1 ? 'está doente' : 'estão doentes'}. A chance de quem deu positivo é de cerca de ${numero(chance)}%. ${dif < 12 ? 'A sua aposta chegou perto.' : `Você apostou em ${aposta}%.`}`;
+{ // 1. A regra escondida (o jogo do 2, 4, 6, de Peter Wason, 1960)
+  // [texto, a hipótese aceita o trio?, um trio que obedece à regra e que ela recusaria]. A última é a certa.
+  const HIP = [
+    ['Números pares, de dois em dois', (a, b, c) => a % 2 === 0 && b - a === 2 && c - b === 2, [1, 7, 30]],
+    ['De dois em dois, pares ou ímpares', (a, b, c) => b - a === 2 && c - b === 2, [1, 7, 30]],
+    ['O do meio está à mesma distância dos outros', (a, b, c) => b - a === c - b, [1, 2, 30]],
+    ['O terceiro é a soma dos dois primeiros', (a, b, c) => a + b === c, [5, 6, 7]],
+    ['Três números pares', (a, b, c) => [a, b, c].every((n) => n % 2 === 0), [3, 5, 8]],
+    ['Cada número é maior que o anterior', (a, b, c) => a < b && b < c, null],
+  ];
+  const certa = HIP[HIP.length - 1][1];
+  let feitos;
+  const lista = () => { el('reg-l').innerHTML = [[[2, 4, 6], true], ...feitos].map(([t, s]) => `<li><b>${t.join(', ')}</b><span>${s ? 'obedece' : 'não obedece'}</span></li>`).join(''); };
+  const abre = () => { document.querySelectorAll('[data-hip]').forEach((b) => { b.disabled = feitos.length < 3; }); };
+  const zera = () => { feitos = []; lista(); abre(); escolhe('hip', ''); el('reg-v').textContent = 'Teste pelo menos três trios antes de dizer a regra.'; };
+  const testa = () => {
+    const t = ['reg-a', 'reg-b', 'reg-c'].map((i) => el(i).value.trim() === '' ? NaN : Number(el(i).value.replace(',', '.')));
+    if (t.some(Number.isNaN)) { el('reg-v').textContent = 'Preencha os três números.'; return; }
+    const s = certa(...t); feitos.push([t, s]); lista(); abre(); escolhe('hip', '');
+    const nao = feitos.filter((f) => !f[1]).length, n = feitos.length;
+    el('reg-v').textContent = (s ? 'Obedece. ' : 'Não obedece. ') + (n < 3 ? `${3 - n === 1 ? 'Falta 1 teste' : `Faltam ${3 - n} testes`} para liberar as hipóteses.` : !nao ? `Já são ${n} respostas "obedece" seguidas. Que trio a sua hipótese proíbe? Experimente justamente esse.` : 'Agora você sabe também o que a regra recusa. Já tem uma hipótese?');
   };
-  ['exa-d', 'exa-a', 'exa-f'].forEach((i) => el(i).addEventListener('input', desenha));
-  liga('aposta', (v) => { aposta = +v; escolhe('aposta', v); desenha(); });
-  el('exa-2').addEventListener('click', () => { dois = !dois; el('exa-2').setAttribute('aria-pressed', dois); el('exa-2').textContent = dois ? 'Voltar a um exame só' : 'Repetir o exame em quem deu positivo'; desenha(); });
-  desenha();
+  el('reg-h').innerHTML = '<span>A regra é:</span>' + HIP.map((x, k) => `<button type="button" data-hip="${k}">${x[0]}</button>`).join('');
+  liga('hip', (k) => {
+    escolhe('hip', k); const [nome, aceita, contra] = HIP[k], nao = feitos.filter((f) => !f[1]).length;
+    const visto = feitos.find(([t, s]) => aceita(...t) !== s);
+    if (!contra) el('reg-v').textContent = `É isso. A regra só pede que cada número seja maior que o anterior. Você fez ${feitos.length} testes, e ${nao === 0 ? 'nenhum deles recebeu um "não". Como podia ter certeza?' : `${nao === 1 ? 'um deles recebeu' : `${nao} deles receberam`} um "não". Foi com ${nao === 1 ? 'ele' : 'eles'} que você mais aprendeu.`}`;
+    else if (visto) el('reg-v').textContent = `Essa hipótese já tinha caído. O trio ${visto[0].join(', ')} ${visto[1] ? 'obedece à regra, e ela o recusaria' : 'não obedece à regra, e ela o aceitaria'}.`;
+    else el('reg-v').textContent = `Não é essa. O trio ${contra.join(', ')} obedece à regra, e a sua hipótese o recusaria. Todos os seus testes combinavam com ela. Volte e procure um que a derrube.`;
+  });
+  el('reg-testa').addEventListener('click', testa); el('reg-zera').addEventListener('click', zera);
+  ['reg-a', 'reg-b', 'reg-c'].forEach((i) => el(i).addEventListener('keydown', (e) => { if (e.key === 'Enter') testa(); }));
+  zera();
 }
 
-{ // 2. Sombras de sólidos convexos: projeta os pontos e contorna com o fecho convexo
+{ // 2. Os mesmos países, três perguntas. Global Carbon Project e Our World in Data, 2024, sem o desmatamento
+  // [país, milhões de toneladas por ano, toneladas por habitante, bilhões de toneladas desde 1750]
+  const D = [
+    ['China', 12401.1, 8.74, 286.1],
+    ['Estados Unidos', 4911.7, 14.22, 434.3],
+    ['Índia', 3175.6, 2.19, 66.0],
+    ['Rússia', 1788.5, 12.35, 121.8],
+    ['Japão', 969.6, 7.83, 70.3],
+    ['Arábia Saudita', 630.8, 18.57, 17.9],
+    ['Alemanha', 573.9, 6.79, 95.5],
+    ['Brasil', 490.7, 2.31, 18.2],
+    ['Austrália', 384.3, 14.39, 20.0],
+    ['Reino Unido', 317.5, 4.59, 80.3],
+    ['Nigéria', 132.5, 0.57, 4.7],
+    ['Etiópia', 17.8, 0.14, 0.3],
+  ];
+  const Q = {
+    ano: [1, (v) => numero(v), 'Em milhões de toneladas de gás carbônico, em 2024.', 'A China emite mais que o dobro do segundo colocado. Ela também tem 1,4 bilhão de habitantes. O que a lista diria se você perguntasse por pessoa?'],
+    pessoa: [2, (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), 'Em toneladas de gás carbônico por habitante, em 2024.', 'A Arábia Saudita passa à frente, e a Índia, terceira na primeira lista, vai quase para o fim. Mas o gás que aquece a Terra hoje foi lançado ao longo de muito tempo. Quem o lançou?'],
+    historia: [3, (v) => numero(v), 'Em bilhões de toneladas de gás carbônico, de 1750 a 2024.', 'Os Estados Unidos ficam em primeiro, e a Alemanha e o Reino Unido, que hoje emitem pouco perto da China, sobem na lista. As três respostas são verdadeiras. Qual delas você usaria para decidir quem deve reduzir primeiro?'],
+  };
+  const desenha = (k) => {
+    const [i, f, uni, fala] = Q[k], L = D.slice().sort((a, b) => b[i] - a[i]), max = L[0][i];
+    el('emi-g').innerHTML = L.map((d, n) => { const y = 8 + n * 37, w = Math.max(2, 330 * d[i] / max), br = d[0] === 'Brasil'; return texto(182, y + 21, d[0], `text-anchor="end"${br ? ' font-weight="700"' : ''}`) + `<rect x="194" y="${y}" width="${w}" height="28" fill="${br ? CORAL : MAR}"/>` + texto(202 + w, y + 21, f(d[i])); }).join('');
+    el('emi-v').textContent = uni + ' ' + fala; el('emi-g').setAttribute('aria-label', uni + ' ' + L.map((d) => `${d[0]}: ${f(d[i])}`).join('; '));
+  };
+  liga('pergunta', (k) => { escolhe('pergunta', k); desenha(k); });
+  el('emi-g').innerHTML = D.slice().sort((a, b) => a[0].localeCompare(b[0], 'pt')).map((d, n) => texto(182, 29 + n * 37, d[0], 'text-anchor="end"') + texto(196, 29 + n * 37, '?', `fill-opacity=".5"`)).join('');
+  el('emi-v').textContent = 'Escolha uma pergunta.';
+}
+
+{ // 3. Sombras de sólidos convexos: projeta os pontos e contorna com o fecho convexo
   const volta = (r, z, n = 48) => Array.from({ length: n }, (_, k) => [r * Math.cos(2 * Math.PI * k / n), r * Math.sin(2 * Math.PI * k / n), z]);
   // Para inventar outro objeto convexo, acrescente uma lista de pontos [x, y, z] entre -1 e 1
   const OBJ = {
@@ -81,7 +120,7 @@ const numero = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 
   poe('lata');
 }
 
-{ // 3. Decidir com previsões honestas: alarme custa 1, enchente sem alarme custa 10
+{ // 4. Decidir com previsões honestas: alarme custa 1, enchente sem alarme custa 10
   const DIAS = 20, ALARME = 1, ENCHENTE = 10, PREV = [2, 5, 5, 8, 15, 20, 30, 30, 40, 60, 80];
   let dia, seu, regra, espera, hist, p;
   const novo = () => { p = PREV[sorteia(PREV.length)]; };
@@ -106,7 +145,7 @@ const numero = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 
   el('ala-sim').addEventListener('click', () => decide(true)); el('ala-nao').addEventListener('click', () => decide(false)); el('ala-zera').addEventListener('click', zera); zera();
 }
 
-{ // 4. Fótons sorteados a partir de uma imagem: janela com a constelação de Órion
+{ // 5. Fótons sorteados a partir de uma imagem: janela com a constelação de Órion
   // [x, y, brilho, cor, nome, capítulo, pergunta]. As três do meio são as Três Marias.
   const E = [
     [388, 292, 10, '#ff9a6b', 'Betelgeuse', 1, 'O chão parece parado. O que mais parece e não é?'],
@@ -118,9 +157,9 @@ const numero = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 
     [380, 140, 5, '#cfe0ff', 'Saiph', 7, 'Quem deveria cuidar da hora do mundo?'],
     [338, 330, 4, '#e6e6ff', 'Meissa', 8, 'O que faria você mudar de ideia?'],
     [330, 172, 4, '#ffd9e6', 'Hatysa', 9, 'Que pergunta você faria a um computador que calcula como a natureza?'],
-    [214, 262, 3, '#fff2d6', 'uma do arco', 10, 'Que segredo seu ainda vai importar daqui a cinquenta anos?'],
-    [204, 232, 3, '#fff2d6', 'outra do arco', 11, 'Quem ensinou a você o que você sabe?'],
-    [436, 342, 3, '#fff2d6', 'a da ponta da clava', 12, 'A quem você vai contar?'],
+    [214, 262, 3, '#fff2d6', 'uma do arco', 10, 'O que você não contaria, mesmo sem ter feito nada de errado?'],
+    [204, 232, 3, '#fff2d6', 'outra do arco', 11, 'Que decisão sobre a sua vida você não entregaria a uma máquina?'],
+    [436, 342, 3, '#fff2d6', 'a da ponta da clava', 12, 'Que ideia sua você teria coragem de mudar?'],
   ];
   const c = el('ceu-c').getContext('2d'), normal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
   let total, tic = null;
