@@ -6,32 +6,42 @@ const NOITE = '#1b2a4a', MAR = '#1f7a8c', CORAL = '#c8553d', CINZA = '#566072', 
 const texto = (x, y, t, o = '') => `<text x="${x}" y="${y}" font-size="16" fill="${NOITE}" ${o}>${t}</text>`;
 const MEIO = 'text-anchor="middle"', sorteia = (n) => Math.floor(Math.random() * n), milhar = (n) => n.toLocaleString('pt-BR');
 
-{ // 1. Cifra de César. FREQ: porcentagem de cada letra nos capítulos 1 a 9 do livro
-  const FREQ = [14.07, .9, 4.05, 4.94, 12.98, 1.09, 1.09, .95, 6.08, .2, .05, 2.8, 5.29, 5.18, 10.14, 2.77, 1.38, 6.69, 7.87, 4.52, 4.82, 1.32, .03, .32, .03, .46];
-  // Para acrescentar uma mensagem, inclua uma linha. Quanto mais longa, mais fácil de quebrar.
-  const FRASES = [
-    'Um segredo guardado por esperteza dura até aparecer alguém igualmente esperto e com mais tempo para procurar',
-    'Os poloneses mostraram aos aliados que a máquina podia ser vencida por três matemáticos com lápis e paciência',
-    'A mensagem veste uma fantasia mas continua andando do mesmo jeito e por isso acaba reconhecida na rua',
-    'As leis da natureza não têm falhas de fabricação mas os aparelhos que nós construímos têm muitas',
-    'Quem acha que talvez esteja sendo visto passa a vigiar a si mesmo sem que ninguém precise mandar',
-  ];
-  const limpa = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z .,!?]/g, '');
-  const anda = (t, k) => t.replace(/[A-Z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 65 + k + 26) % 26 + 65));
-  let cifrada = '', casas = 0, sua = false, ultima = -1;
-  const desenha = () => {
-    const v = +el('casas').value; el('casas-v').textContent = v === 1 ? '1 casa' : `${v} casas`;
-    const lida = anda(cifrada, -v), so = lida.replace(/[^A-Z]/g, ''), f = Array(26).fill(0); for (const c of so) f[c.charCodeAt(0) - 65] += 100 / so.length;
-    el('cif-txt').textContent = lida; let s = '';
-    for (let i = 0; i < 26; i++) { const x = 14 + i * 23.6, a = 6 * Math.min(FREQ[i], 20), b = 6 * Math.min(f[i], 20); s += `<rect x="${x}" y="${132 - a}" width="18" height="${a}" fill="${CLARO}"/><rect x="${x}" y="158" width="18" height="${b}" fill="${CORAL}"/>` + texto(x + 9, 151, String.fromCharCode(65 + i), `${MEIO} style="font-size:15px"`); }
-    el('cif-g').innerHTML = s + texto(626, 24, 'português', 'text-anchor="end" font-weight="700"') + texto(626, 290, 'a mensagem, com este ajuste', 'text-anchor="end" font-weight="700"');
-    el('cif-v').textContent = v === casas ? `Aberta! Eram ${casas} casas.` : sua ? 'A sua mensagem está trancada. Passe o aparelho a alguém e veja se a pessoa consegue abrir.' : 'Procure o encaixe: as barras de baixo devem imitar as de cima, como num espelho.';
+{ // 1. O bilhete ZEQ: cada letra menos o número da chave, com volta em 26
+  const Z = [26, 5, 17], ids = ['bil-1', 'bil-2', 'bil-3'], achadas = new Set();
+  const abre = (k) => Z.map((z, i) => String.fromCharCode(65 + (z - k[i] - 1 + 26) % 26)).join('');
+  const chave = () => ids.map((i) => +el(i).value);
+  const mostra = () => { const k = chave(); ids.forEach((i, j) => { el(`${i}v`).textContent = k[j]; }); el('bil-p').textContent = abre(k); return k; };
+  const diz = (p, k) => { achadas.add(p); el('bil-v').textContent = `Com ${k[0]}, ${k[1]} e ${k[2]}, o bilhete diz ${p}. ${p === 'SIM' ? 'É a chave do capítulo. Mas quem apanhou o bilhete não tem como saber disso.' : achadas.size > 1 ? `Você já tirou ${achadas.size} palavras do mesmo ZEQ. Qual delas foi escrita?` : 'Tente outra palavra, bem diferente desta.'}`; };
+  ids.forEach((i) => el(i).addEventListener('input', () => { mostra(); el('bil-v').textContent = 'Apareceu alguma palavra que você conhece?'; }));
+  const acha = () => {
+    const p = el('bil-q').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); if (!/^[A-Z]{3}$/.test(p)) { el('bil-v').textContent = 'Escreva três letras, sem espaço nem número.'; return; }
+    const k = Z.map((z, i) => (z - (p.charCodeAt(i) - 64) - 1 + 26) % 26 + 1); ids.forEach((i, j) => { el(i).value = k[j]; }); mostra(); diz(p, k);
   };
-  const tranca = (t, minha) => { sua = minha; casas = 1 + sorteia(25); cifrada = anda(limpa(t), casas); el('casas').value = 0; desenha(); };
-  const outra = () => { let i; do i = sorteia(FRASES.length); while (i === ultima); ultima = i; tranca(FRASES[i], false); };
-  el('casas').addEventListener('input', desenha); el('cif-outra').addEventListener('click', outra);
-  el('cif-tranca').addEventListener('click', () => { const t = el('cif-sua').value; if (limpa(t).replace(/[^A-Z]/g, '').length < 5) { el('cif-v').textContent = 'Escreva pelo menos cinco letras.'; return; } el('cif-sua').value = ''; tranca(t, true); });
-  outra();
+  el('bil-acha').addEventListener('click', acha); el('bil-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') acha(); });
+  el('bil-sorteia').addEventListener('click', () => { ids.forEach((i) => { el(i).value = 1 + sorteia(26); }); mostra(); el('bil-v').textContent = 'Quase sempre sai uma sopa de letras. As palavras de verdade são raras, como na biblioteca.'; });
+  mostra(); el('bil-v').textContent = 'Mova os controles ou escreva uma palavra. Experimente SIM, NÃO, PAZ, LUA.';
+}
+
+{ // 1b. Tempo para varrer todos os textos de n símbolos (25 símbolos). Tudo em log10, porque os números não cabem na máquina
+  const L25 = Math.log10(25), ANO = Math.log10(3.156e7), UN = [[60, 1, 'segundo', 'segundos'], [3600, 60, 'minuto', 'minutos'], [86400, 3600, 'hora', 'horas'], [3.156e7, 86400, 'dia', 'dias']];
+  const tempo = (s) => { // s = log10 dos segundos
+    if (s < 0) return 'menos de um segundo';
+    if (s < ANO) { const x = 10 ** s, u = UN.find((v) => x < v[0]) || UN[3], n = Math.round(x / u[1]); return `${n} ${n === 1 ? u[2] : u[3]}`; }
+    const a = s - ANO; if (a < 1) { const n = (10 ** a).toFixed(1).replace('.', ',').replace(',0', ''); return `${n} ${10 ** a < 2 ? 'ano' : 'anos'}`; }
+    if (a < 6) { const x = 10 ** a, p = 10 ** Math.max(0, Math.floor(a) - 1); return `${milhar(Math.round(x / p) * p)} anos`; }
+    return `anos: um número de ${milhar(Math.floor(a) + 1)} algarismos`;
+  };
+  const MAX = 22, X = (s) => 10 + 370 * Math.min(Math.max(s, 0), MAX) / MAX;
+  const barra = (y, nome, s, cor) => texto(10, y, nome, 'font-weight="700"') + texto(10, y + 25, tempo(s)) + `<rect x="10" y="${y + 36}" width="370" height="30" fill="#e8f1f3"/><rect x="10" y="${y + 36}" width="${Math.max(4, X(s) - 10)}" height="30" fill="${cor}"/>` + (s > MAX ? `<path d="M380 ${y + 30}L404 ${y + 51}L380 ${y + 72}Z" fill="${cor}"/>` : '');
+  const desenha = (n) => {
+    escolhe('varre', n); const N = n * L25, c = N - Math.log10(2) - Math.log10(2.2e18), q = N / 2 + Math.log10(Math.PI / 4) - 9;
+    let s = barra(22, 'Computador comum', c, MAR) + barra(134, 'Quântico ideal', q, CORAL);
+    [[4.94, 'um dia'], [9.4, 'uma vida'], [17.64, 'idade do Universo']].forEach(([v, t]) => { s += `<path d="M${X(v)} 52V94M${X(v)} 164V214" stroke="${NOITE}" stroke-width="2" stroke-dasharray="4 4"/>` + texto(X(v), 236, t, `${MEIO} style="font-size:16px"`); });
+    el('var-g').innerHTML = s;
+    const z = Math.floor(N), qtd = n === 80 ? 'Uma linha' : n === 3200 ? 'Uma página' : n > 9999 ? 'Um livro' : `Com ${n} símbolos`;
+    el('var-v').textContent = `${qtd}: o total de textos possíveis tem ${milhar(z + 1)} algarismos. ` + (q < 9.4 ? (c < 9.4 ? (c < 8 ? 'As duas máquinas terminam depressa.' : 'O comum leva uma vida; o quântico, menos de um dia.') : 'Só o quântico termina no tempo de uma vida.') : 'Nenhuma das duas termina no tempo de uma vida.');
+  };
+  liga('varre', (v) => desenha(+v)); desenha(10);
 }
 
 { // 2. Multiplicar e fatorar
