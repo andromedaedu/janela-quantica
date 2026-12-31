@@ -100,3 +100,21 @@ const MEIO = 'text-anchor="middle"';
   });
   escolhe('guarda', n); limpa();
 }
+
+{ // 5. A raiz quadrada pelo método de Herão. Um retângulo de área N vira quadrado
+  let N = 3, x = 2, voltas = [];
+  const n = (v, c = 6) => (Math.abs(v - Math.round(v * 100) / 100) < 1e-12 ? String(Math.round(v * 100) / 100).replace('.', ',') : virgula(v, c).replace(/(,\d*?[1-9])0+$/, '$1')), certo = () => Math.abs(x - Math.sqrt(N)) < 5e-4;
+  const desenha = () => {
+    const y = N / x, e = Math.min(400 / x, 185 / y), w = Math.max(3, x * e), h = Math.max(3, y * e), X = 120, Y = 200 - h;
+    el('rz-g').innerHTML = `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="${certo() ? MAR : CLARO}" stroke="${NOITE}" stroke-width="2"/>` + texto(X, 234, `${n(x, 4)}`, 'font-weight="700" style="font-size:25px"') + texto(X - 10, Y + h / 2 + 6, n(y, 4), 'text-anchor="end" style="font-size:25px"');
+    el('rz-l').innerHTML = voltas.map((v, i) => `<li><b>Volta ${i + 1}</b><span>${N} ÷ ${n(v[0])} = ${n(v[1])}. Meio do caminho: <strong>${n(v[2])}</strong></span></li>`).join('');
+  };
+  const zera = () => { x = +el('rz-chute').value; voltas = []; escolhe('raiz', N); el('rz-cv').textContent = n(x); el('rz-volta').disabled = false; desenha(); el('rz-v').textContent = x * x === N ? 'Esse chute já é a raiz exata.' : `${n(x)} vezes ${n(x)} dá ${n(x * x)}. O chute é ${x * x > N ? 'grande' : 'pequeno'} demais.`; };
+  liga('raiz', (v) => { N = +v; zera(); }); el('rz-chute').addEventListener('input', zera); el('rz-zera').addEventListener('click', zera);
+  el('rz-volta').addEventListener('click', () => {
+    const y = N / x, m = (x + y) / 2; voltas.push([x, y, m]); x = m; desenha();
+    const fim = Math.abs(x - Math.sqrt(N)) < 5e-7; el('rz-volta').disabled = fim;
+    el('rz-v').textContent = `${n(x)} vezes ${n(x)} dá ${n(x * x)}. ` + (fim ? `Com ${voltas.length} voltas, todas as casas que cabem aqui estão certas. Tente um chute bem ruim e veja quantas voltas a mais ele custa.` : certo() ? 'O retângulo já parece um quadrado. Quem quiser mais casas dá mais uma volta.' : 'Ainda não. Dê mais uma volta.');
+  });
+  zera();
+}
